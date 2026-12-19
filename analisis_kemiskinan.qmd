@@ -1,0 +1,1139 @@
+---
+title: "Analisis Kemiskinan Provinsi di Indonesia"
+subtitle: "Regresi Linear Berganda dan K-Means Clustering Berdasarkan Indikator Sosial Ekonomi"
+author:
+  - name: "Nurhafifah (M0501261009)"
+    affiliation: "Kelompok 5"
+  - name: "Muhammad Al-Ghifari (M0501261051)"
+ 
+  - name: "Khansa Kamila (M0501261074)"
+   
+date: "2026"
+lang: id
+execute:
+  echo: true
+  warning: false
+  message: false
+  freeze: auto
+format:
+  html:
+    theme: cosmo
+    css: styles.css
+    toc: true
+    toc-depth: 3
+    toc-location: left
+    number-sections: true
+    code-fold: false
+    code-tools: true
+    smooth-scroll: true
+    page-layout: full
+    df-print: paged
+  pdf:
+    documentclass: article
+    toc: true
+    number-sections: true
+    geometry:
+      - top=2.5cm
+      - bottom=2.5cm
+      - left=2.5cm
+      - right=2.5cm
+    colorlinks: true
+    execute:
+      echo: false
+      warning: false
+      message: false
+---
+
+
+# 1. Pendahuluan
+
+## 1.1 Latar Belakang
+
+Kemiskinan merupakan salah satu permasalahan pembangunan yang berkaitan dengan kondisi sosial dan ekonomi masyarakat. Perbedaan karakteristik antarprovinsi di Indonesia dapat tercermin melalui variasi tingkat kemiskinan, kualitas pembangunan manusia, kondisi ketenagakerjaan, pertumbuhan ekonomi, serta daya beli masyarakat.
+
+Persentase penduduk miskin dapat digunakan untuk menggambarkan proporsi penduduk yang berada di bawah garis kemiskinan. Namun, kondisi kemiskinan tidak berdiri sendiri. Indikator pembangunan manusia, pengangguran, pertumbuhan ekonomi, dan pengeluaran per kapita dapat memberikan gambaran tambahan mengenai kondisi sosial ekonomi suatu wilayah.
+
+Indeks Pembangunan Manusia menggambarkan capaian pembangunan manusia melalui dimensi kesehatan, pendidikan, dan standar hidup layak. Tingkat Pengangguran Terbuka memberikan informasi mengenai bagian angkatan kerja yang belum terserap dalam kegiatan bekerja. Sementara itu, laju pertumbuhan ekonomi menggambarkan perkembangan aktivitas ekonomi wilayah dan pengeluaran per kapita disesuaikan dapat digunakan sebagai salah satu indikator daya beli.
+
+Berdasarkan hal tersebut, diperlukan analisis yang dapat menggambarkan hubungan antara indikator sosial ekonomi dengan persentase penduduk miskin serta mengidentifikasi kemiripan karakteristik antarprovinsi. Regresi linear berganda digunakan untuk menganalisis hubungan beberapa variabel penjelas secara simultan terhadap persentase penduduk miskin. Selanjutnya, K-Means clustering digunakan untuk mengelompokkan provinsi berdasarkan kemiripan karakteristik indikator yang diamati.
+
+
+## 1.2 Rumusan Masalah
+
+1. Bagaimana gambaran distribusi persentase penduduk miskin dan indikator sosial ekonomi pada 38 provinsi di Indonesia?
+2. Bagaimana hubungan IPM, TPT, laju pertumbuhan ekonomi, dan pengeluaran per kapita disesuaikan dengan persentase penduduk miskin?
+3. Apakah variabel-variabel bebas secara simultan berhubungan signifikan dengan persentase penduduk miskin?
+4. Bagaimana pengelompokan provinsi berdasarkan kemiripan karakteristik indikator sosial ekonomi?
+5. Bagaimana R dapat digunakan untuk mengimplementasikan tahapan pengolahan, pemodelan, optimasi, dan visualisasi data?
+
+## 1.3 Tujuan Penelitian
+
+1. Mendeskripsikan karakteristik persentase penduduk miskin dan indikator sosial ekonomi pada 38 provinsi.
+2. Menganalisis hubungan IPM, TPT, pertumbuhan ekonomi, dan pengeluaran per kapita disesuaikan dengan persentase penduduk miskin menggunakan regresi linear berganda.
+3. Mengevaluasi model melalui uji signifikansi dan pemeriksaan asumsi residual.
+4. Mengelompokkan provinsi berdasarkan kemiripan indikator sosial ekonomi menggunakan K-Means.
+5. Menerapkan materi Pemrograman Statistika menggunakan bahasa R.
+
+## 1.4 Manfaat Penelitian
+
+Project ini diharapkan dapat memberikan gambaran deskriptif mengenai variasi kemiskinan antarprovinsi dan hubungannya dengan indikator sosial ekonomi. Selain itu, hasil pengelompokan dapat membantu mengidentifikasi provinsi-provinsi dengan karakteristik yang relatif serupa. Dari sisi pembelajaran, project ini menjadi sarana penerapan pemrograman statistik secara terintegrasi menggunakan R.
+
+# 2. Data dan Variabel Penelitian
+
+## 2.1 Data Penelitian
+
+Data yang digunakan merupakan data sekunder yang memuat 38 provinsi di Indonesia dan memuat informasi mengenai TPT, IPM, persentase penduduk miskin, laju pertumbuhan ekonomi, serta pengeluaran per kapita disesuaikan.
+
+
+## 2.2 Variabel Penelitian
+
+| Simbol | Variabel | Peran | Satuan |
+|:--:|---|---|---|
+| \(Y\) | Persentase penduduk miskin | Terikat | Persen |
+| \(X_1\) | Tingkat Pengangguran Terbuka (TPT) | Bebas | Persen |
+| \(X_2\) | Indeks Pembangunan Manusia (IPM) | Bebas | Indeks |
+| \(X_3\) | Laju pertumbuhan ekonomi | Bebas | Persen |
+| \(X_4\) | Pengeluaran per kapita disesuaikan | Bebas | Sesuai satuan pada sumber data |
+
+## 2.3 Struktur Data
+
+```{r}
+#| label: paket
+#| include: true
+
+# Jalankan satu kali jika paket belum tersedia:
+# install.packages(c("readxl", "dplyr", "tidyr", "ggplot2",
+#   "janitor", "car", "lmtest", "broom", "knitr",
+#   "cluster", "scales", "patchwork"))
+
+library(readxl)
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+library(janitor)
+library(car)
+library(lmtest)
+library(broom)
+library(knitr)
+library(cluster)
+library(scales)
+library(patchwork)
+```
+
+```{r}
+#| label: baca-data
+
+# Simpan data_2024.xlsx pada folder yang sama dengan file .qmd.
+data_raw <- read_excel("data_2024.xlsx")
+
+# Kolom pertama berisi nama provinsi.
+names(data_raw)[1] <- "provinsi"
+
+# Merapikan nama variabel.
+df <- data_raw |>
+  clean_names() |>
+  mutate(
+    provinsi = as.character(provinsi),
+    across(
+      c(tpt, ipm, persentase_penduduk_miskin,
+        laju_pertumbuhan_ekonomi,
+        pengeluaran_per_kapita_disesuaikan),
+      as.numeric
+    )
+  ) |>
+  filter(!is.na(provinsi))
+
+# Memastikan nama variabel sesuai dengan rancangan analisis.
+glimpse(df)
+```
+
+```{r}
+#| label: struktur-data
+#| tbl-cap: "Struktur dan kelengkapan data"
+
+data.frame(
+  Keterangan = c(
+    "Jumlah observasi",
+    "Jumlah provinsi unik",
+    "Jumlah variabel numerik",
+    "Jumlah missing value"
+  ),
+  Nilai = c(
+    nrow(df),
+    n_distinct(df$provinsi),
+    ncol(df) - 1,
+    sum(is.na(df))
+  )
+) |>
+  kable()
+```
+
+## 2.4 Pemeriksaan Kualitas Data
+
+```{r}
+#| label: cek-missing
+
+missing_tbl <- data.frame(
+  Variabel = names(df),
+  Missing = sapply(df, function(x) sum(is.na(x)))
+)
+
+kable(missing_tbl, caption = "Jumlah missing value setiap variabel")
+```
+
+```{r}
+#| label: cek-duplikat
+
+cat("Jumlah baris duplikat:", sum(duplicated(df)), "\n")
+cat("Jumlah provinsi unik:", n_distinct(df$provinsi), "\n")
+```
+
+# 3. Metode Penelitian
+
+## 3.1 Tahapan Penelitian
+
+Tahapan analisis dimulai dari membaca dan membersihkan data, melakukan eksplorasi data, membangun model regresi linear berganda, memeriksa asumsi model, dan melakukan pengelompokan menggunakan K-Means. Seluruh tahapan diimplementasikan menggunakan bahasa pemrograman R.
+
+```{r}
+#| label: alur-analisis
+#| echo: false
+#| fig-cap: "Alur umum pengerjaan project"
+
+alur <- data.frame(
+  tahap = factor(
+    c("Pengumpulan data", "Data wrangling", "EDA",
+      "Regresi berganda", "Diagnostik model",
+      "K-Means", "Interpretasi"),
+    levels = c("Pengumpulan data", "Data wrangling", "EDA",
+      "Regresi berganda", "Diagnostik model",
+      "K-Means", "Interpretasi")
+  ),
+  urutan = 7:1
+)
+
+ggplot(alur, aes(x = 1, y = tahap)) +
+  geom_point(size = 5, color = "#B45F83") +
+  geom_text(aes(label = as.character(tahap)),
+            hjust = -0.12, size = 4, color = "#49313D") +
+  scale_x_continuous(limits = c(0.8, 2.8)) +
+  labs(x = NULL, y = NULL) +
+  theme_void() +
+  theme(plot.margin = margin(10, 30, 10, 10))
+```
+
+## 3.2 Exploratory Data Analysis (EDA)
+
+EDA dilakukan untuk memahami karakteristik data sebelum pemodelan. Analisis meliputi statistik deskriptif, distribusi setiap variabel, identifikasi pencilan secara visual, serta hubungan antarvariabel.
+
+## 3.3 Regresi Linear Berganda
+
+Regresi linear berganda digunakan untuk menganalisis hubungan satu variabel terikat dengan lebih dari satu variabel bebas. Model yang digunakan adalah:
+
+Model regresi linear berganda yang digunakan dalam penelitian ini dirumuskan sebagai berikut:
+
+$$
+\begin{aligned}
+Y_i =\;& \beta_0 + \beta_1 X_{1i} + \beta_2 X_{2i} \\
+      &+ \beta_3 X_{3i} + \beta_4 X_{4i} + \varepsilon_i
+\end{aligned}
+$$
+
+**Keterangan:**
+
+- \(Y_i\) : Persentase penduduk miskin pada provinsi ke-\(i\).
+- \(\beta_0\) : Konstanta atau intersep.
+- \(\beta_j\) : Koefisien regresi variabel bebas ke-\(j\).
+- \(X_{1i}\) : Tingkat Pengangguran Terbuka (TPT) pada provinsi ke-\(i\).
+- \(X_{2i}\) : Indeks Pembangunan Manusia (IPM) pada provinsi ke-\(i\).
+- \(X_{3i}\) : Laju pertumbuhan ekonomi pada provinsi ke-\(i\).
+- \(X_{4i}\) : Pengeluaran per kapita disesuaikan pada provinsi ke-\(i\).
+- \(\varepsilon_i\) : Galat (*error*) pada provinsi ke-\(i\).
+
+Pengujian dilakukan melalui uji F untuk menilai signifikansi model secara simultan dan uji t untuk menilai signifikansi setiap koefisien secara parsial. Koefisien determinasi digunakan untuk melihat proporsi variasi respons yang dapat dijelaskan oleh model.
+
+## 3.4 Pemeriksaan Asumsi Model
+
+Pemeriksaan model mencakup:
+
+1. **Multikolinearitas:** menggunakan Variance Inflation Factor (VIF). Nilai VIF yang besar menunjukkan adanya peningkatan varians koefisien akibat hubungan linear antarvariabel bebas.
+2. **Normalitas residual:** menggunakan uji Shapiro-Wilk dan Q-Q plot.
+3. **Homoskedastisitas:** menggunakan uji Breusch-Pagan dan plot residual terhadap nilai prediksi.
+4. **Autokorelasi:** dapat dihitung dengan Durbin-Watson, tetapi interpretasinya perlu mempertimbangkan bahwa data ini merupakan data *cross-section* tanpa urutan waktu alami.
+
+## 3.5 K-Means Clustering
+
+K-Means merupakan metode pengelompokan yang membagi observasi ke dalam sejumlah cluster berdasarkan kedekatan terhadap centroid. Pengelompokan dilakukan dengan meminimumkan jumlah kuadrat jarak setiap observasi terhadap centroid cluster.
+
+Sebelum clustering, seluruh variabel distandardisasi menggunakan Z-score agar perbedaan skala pengukuran tidak mendominasi perhitungan jarak. Jumlah cluster dievaluasi menggunakan metode Elbow dan rata-rata Silhouette. Hasil clustering kemudian ditampilkan menggunakan PCA sebagai alat bantu visualisasi dua dimensi.
+
+Dalam project ini, kelima variabel digunakan untuk membentuk cluster. Karena persentase penduduk miskin ikut menjadi variabel clustering, hasil cluster menggambarkan kemiripan profil sosial ekonomi secara keseluruhan, bukan pengelompokan berdasarkan variabel bebas saja.
+
+# 4. Hasil dan Pembahasan
+
+## 4.1 Statistik Deskriptif
+
+```{r}
+#| label: fungsi-deskriptif
+
+# Fungsi buatan untuk menghitung ringkasan statistik.
+ringkasan_statistik <- function(data, variabel) {
+  data |>
+    summarise(
+      across(
+        all_of(variabel),
+        list(
+          Mean = ~mean(.x, na.rm = TRUE),
+          Median = ~median(.x, na.rm = TRUE),
+          SD = ~sd(.x, na.rm = TRUE),
+          Minimum = ~min(.x, na.rm = TRUE),
+          Maksimum = ~max(.x, na.rm = TRUE)
+        ),
+        .names = "{.col}_{.fn}"
+      )
+    ) |>
+    pivot_longer(
+      cols = everything(),
+      names_to = c("Variabel", ".value"),
+      names_pattern = "(.+)_(Mean|Median|SD|Minimum|Maksimum)"
+    )
+}
+
+variabel <- c(
+  "persentase_penduduk_miskin",
+  "tpt",
+  "ipm",
+  "laju_pertumbuhan_ekonomi",
+  "pengeluaran_per_kapita_disesuaikan"
+)
+
+stat_deskriptif <- ringkasan_statistik(df, variabel)
+kable(stat_deskriptif, digits = 2,
+      caption = "Statistik deskriptif variabel penelitian")
+```
+
+```{r}
+#| label: histogram
+#| fig-cap: "Distribusi masing-masing variabel penelitian"
+#| fig-width: 10
+#| fig-height: 7
+
+data_long <- df |>
+  select(all_of(variabel)) |>
+  pivot_longer(everything(),
+               names_to = "variabel",
+               values_to = "nilai")
+
+ggplot(data_long, aes(x = nilai)) +
+  geom_histogram(bins = 12, fill = "#C77D9B",
+                 color = "white", alpha = 0.9) +
+  facet_wrap(~variabel, scales = "free", ncol = 2) +
+  labs(x = "Nilai", y = "Frekuensi") +
+  theme_minimal(base_size = 11) +
+  theme(
+    strip.text = element_text(face = "bold", color = "#704357"),
+    plot.title = element_text(face = "bold")
+  )
+```
+
+**Interpretasi:** histogram digunakan untuk melihat bentuk distribusi setiap indikator, termasuk konsentrasi data dan kemungkinan kemencengan distribusi. Interpretasi spesifik mengenai variabel dengan distribusi paling menceng dilakukan berdasarkan grafik yang dihasilkan.
+
+```{r}
+#| label: boxplot
+#| fig-cap: "Boxplot setiap variabel penelitian"
+#| fig-width: 10
+#| fig-height: 7
+
+ggplot(data_long, aes(x = "", y = nilai)) +
+  geom_boxplot(fill = "#D9A3B8", color = "#704357",
+               outlier.color = "#8B3A62") +
+  facet_wrap(~variabel, scales = "free_y", ncol = 2) +
+  labs(x = NULL, y = "Nilai") +
+  theme_minimal(base_size = 11) +
+  theme(strip.text = element_text(face = "bold"))
+```
+
+**Interpretasi:** boxplot memperlihatkan median, rentang interkuartil, dan observasi yang berpotensi menjadi pencilan. Pencilan secara visual tidak otomatis harus dihapus; pemeriksaan perlu mempertimbangkan validitas nilai dan konteks wilayah.
+
+## 4.2 Korelasi Antarvariabel
+
+```{r}
+#| label: heatmap-korelasi
+#| fig-cap: "Heatmap korelasi Pearson antarvariabel"
+#| fig-width: 8
+#| fig-height: 6
+
+mat_cor <- cor(df |> select(all_of(variabel)),
+               use = "complete.obs",
+               method = "pearson")
+
+cor_long <- as.data.frame(as.table(mat_cor))
+names(cor_long) <- c("Variabel_1", "Variabel_2", "Korelasi")
+
+ggplot(cor_long, aes(Variabel_1, Variabel_2, fill = Korelasi)) +
+  geom_tile(color = "white", linewidth = 0.8) +
+  geom_text(aes(label = sprintf("%.2f", Korelasi)),
+            color = "#33232B", size = 3.5) +
+  scale_fill_gradient2(
+    low = "#B85C78", mid = "white", high = "#6D91B5",
+    midpoint = 0, limits = c(-1, 1)
+  ) +
+  coord_equal() +
+  labs(x = NULL, y = NULL, fill = "Korelasi") +
+  theme_minimal(base_size = 10) +
+  theme(axis.text.x = element_text(angle = 35, hjust = 1))
+```
+
+**Interpretasi:** korelasi menunjukkan arah dan kekuatan hubungan linear dua variabel secara berpasangan. Korelasi tidak membuktikan hubungan sebab-akibat. Hubungan antara IPM dan pengeluaran per kapita juga perlu diperhatikan karena keduanya secara konseptual berkaitan dengan dimensi standar hidup.
+
+## 4.3 Scatterplot Persentase Penduduk Miskin dan Variabel Bebas
+
+```{r}
+#| label: scatterplot
+#| fig-cap: "Hubungan persentase penduduk miskin dengan setiap variabel bebas"
+#| fig-width: 10
+#| fig-height: 7
+
+scatter_data <- df |>
+  select(provinsi, persentase_penduduk_miskin,
+         tpt, ipm, laju_pertumbuhan_ekonomi,
+         pengeluaran_per_kapita_disesuaikan) |>
+  pivot_longer(
+    cols = -c(provinsi, persentase_penduduk_miskin),
+    names_to = "prediktor",
+    values_to = "nilai_x"
+  )
+
+ggplot(scatter_data,
+       aes(x = nilai_x, y = persentase_penduduk_miskin)) +
+  geom_point(color = "#A65378", size = 2.4, alpha = 0.8) +
+  geom_smooth(method = "lm", se = TRUE,
+              color = "#526F91", fill = "#B9C9D9") +
+  facet_wrap(~prediktor, scales = "free_x", ncol = 2) +
+  labs(x = "Nilai variabel bebas",
+       y = "Persentase penduduk miskin (%)") +
+  theme_minimal(base_size = 11) +
+  theme(strip.text = element_text(face = "bold"))
+```
+
+**Interpretasi:** scatterplot memberikan gambaran awal mengenai pola hubungan antara setiap prediktor dan persentase penduduk miskin. Garis yang ditampilkan merupakan garis regresi sederhana untuk masing-masing pasangan variabel, bukan garis prediksi model berganda.
+
+## 4.4 Estimasi Regresi Linear Berganda
+
+```{r}
+#| label: model-regresi
+
+model_berganda <- lm(
+  persentase_penduduk_miskin ~ tpt + ipm +
+    laju_pertumbuhan_ekonomi +
+    pengeluaran_per_kapita_disesuaikan,
+  data = df
+)
+
+summary(model_berganda)
+```
+
+```{r}
+#| label: tabel-koefisien
+#| tbl-cap: "Estimasi koefisien regresi linear berganda"
+
+hasil_koef <- tidy(model_berganda, conf.int = TRUE) |>
+  mutate(
+    signifikan = ifelse(p.value < 0.05, "Signifikan", "Tidak signifikan")
+  )
+
+kable(hasil_koef, digits = 5)
+```
+
+Persamaan regresi di bawah dibentuk secara otomatis dari estimasi model.
+
+```{r}
+#| label: persamaan-regresi
+#| results: asis
+
+b <- coef(model_berganda)
+cat(
+  "$$\\hat{Y} = ",
+  round(b[1], 5),
+  ifelse(b[2] >= 0, " + ", " - "), abs(round(b[2], 5)), "X_1",
+  ifelse(b[3] >= 0, " + ", " - "), abs(round(b[3], 5)), "X_2",
+  ifelse(b[4] >= 0, " + ", " - "), abs(round(b[4], 5)), "X_3",
+  ifelse(b[5] >= 0, " + ", " - "), abs(round(b[5], 8)), "X_4",
+  " $$",
+  sep = ""
+)
+```
+
+### Interpretasi hasil regresi
+
+Berdasarkan hasil estimasi awal yang diperoleh kelompok, diperoleh nilai koefisien determinasi, koefisien determinasi terkoreksi, dan statistik uji simultan sebagai berikut:
+
+$$
+\begin{aligned}
+R^2 &= 0{,}6689 \\
+R^2_{\text{Adjusted}} &= 0{,}6288 \\
+F_{\text{hitung}} &= 16{,}67 \\
+p\text{-value} &= 1{,}443 \times 10^{-7}
+\end{aligned}
+$$
+
+Hasil tersebut menunjukkan bahwa model regresi memiliki kemampuan menjelaskan variasi persentase penduduk miskin sebesar 66,89%, sedangkan sisanya sebesar 33,11% dijelaskan oleh faktor lain di luar model. Nilai *Adjusted* \(R^2\) sebesar 0,6288 menunjukkan bahwa setelah disesuaikan dengan jumlah variabel bebas, model mampu menjelaskan 62,88% variasi persentase penduduk miskin.
+
+Selain itu, nilai p-value pada uji F lebih kecil dari taraf signifikansi 5% (\(\alpha=0{,}05\)). Dengan demikian, dapat disimpulkan bahwa variabel TPT, IPM, laju pertumbuhan ekonomi, dan pengeluaran per kapita disesuaikan secara simultan berpengaruh signifikan terhadap persentase penduduk miskin.
+
+Nilai *Adjusted* \(R^2\) sebesar 0,6288 menunjukkan bahwa sekitar 62,88% variasi persentase penduduk miskin dalam sampel dapat dijelaskan secara bersama-sama oleh empat prediktor yang dimasukkan ke model, setelah memperhitungkan jumlah prediktor. Sisanya berkaitan dengan faktor lain dan variasi yang tidak dijelaskan model.
+
+Uji F dengan p-value lebih kecil dari 0,05 menunjukkan bahwa model secara keseluruhan signifikan. Artinya, sekurang-kurangnya terdapat satu koefisien prediktor yang berbeda dari nol secara statistik.
+
+Pada pengujian parsial, IPM memiliki koefisien negatif dan signifikan. Sementara itu, TPT, laju pertumbuhan ekonomi, dan pengeluaran per kapita disesuaikan belum menunjukkan signifikansi parsial pada taraf 5% dalam model yang memuat keempat prediktor secara bersamaan.
+
+```{r}
+#| label: actual-predicted
+#| fig-cap: "Perbandingan nilai aktual dan nilai prediksi persentase penduduk miskin"
+#| fig-width: 7
+#| fig-height: 6
+
+prediksi <- predict(model_berganda)
+
+plot_prediksi <- data.frame(
+  aktual = df$persentase_penduduk_miskin,
+  prediksi = prediksi
+)
+
+ggplot(plot_prediksi, aes(x = aktual, y = prediksi)) +
+  geom_point(color = "#A65378", size = 2.5, alpha = 0.8) +
+  geom_abline(slope = 1, intercept = 0,
+              linetype = "dashed", color = "#526F91") +
+  labs(x = "Nilai aktual (%)",
+       y = "Nilai prediksi (%)") +
+  theme_minimal(base_size = 11)
+```
+
+```{r}
+#| label: coefficient-plot
+#| fig-cap: "Koefisien regresi dan interval kepercayaan 95%"
+#| fig-width: 8
+#| fig-height: 5
+
+hasil_koef |>
+  filter(term != "(Intercept)") |>
+  ggplot(aes(x = estimate, y = reorder(term, estimate))) +
+  geom_vline(xintercept = 0, linetype = "dashed",
+             color = "grey50") +
+  geom_errorbar(aes(xmin = conf.low, xmax = conf.high),
+                width = 0.18, color = "#526F91") +
+  geom_point(aes(color = p.value < 0.05), size = 3) +
+  scale_color_manual(
+    values = c("TRUE" = "#A65378", "FALSE" = "#9AA8B5"),
+    labels = c("Tidak signifikan", "Signifikan"),
+    name = "Uji parsial"
+  ) +
+  labs(x = "Estimasi koefisien (95% CI)", y = "Variabel") +
+  theme_minimal(base_size = 11)
+```
+
+## 4.5 Pemeriksaan Asumsi dan Diagnostik Model
+
+### Uji Multikolinearitas
+
+```{r}
+#| label: vif
+
+nilai_vif <- car::vif(model_berganda)
+data.frame(
+  Variabel = names(nilai_vif),
+  VIF = as.numeric(nilai_vif)
+) |>
+  kable(digits = 4, caption = "Nilai Variance Inflation Factor")
+```
+
+Berdasarkan hasil awal kelompok, VIF TPT sebesar 1,2997, IPM sebesar 5,1261, laju pertumbuhan ekonomi sebesar 1,0799, dan pengeluaran per kapita disesuaikan sebesar 4,7140. Dengan batas praktis 10, tidak ditemukan indikasi multikolinearitas yang sangat tinggi. Namun, jika menggunakan batas yang lebih ketat yaitu 5, nilai VIF IPM sedikit melampaui batas tersebut. Hal ini perlu diperhatikan ketika menginterpretasikan koefisien IPM dan pengeluaran per kapita secara bersamaan.
+
+### Uji Normalitas Residual
+
+```{r}
+#| label: shapiro
+
+shapiro.test(residuals(model_berganda))
+```
+
+Hasil awal Shapiro-Wilk menunjukkan statistik W sebesar 0,98803 dan p-value 0,9508. Karena p-value lebih besar dari 0,05, tidak terdapat bukti yang cukup untuk menolak hipotesis nol normalitas residual.
+
+```{r}
+#| label: qqplot
+#| fig-cap: "Normal Q-Q Plot residual model regresi"
+
+ggplot(data.frame(residual = residuals(model_berganda)),
+       aes(sample = residual)) +
+  stat_qq(color = "#A65378", size = 2) +
+  stat_qq_line(color = "#526F91") +
+  labs(x = "Kuantil teoretis",
+       y = "Kuantil residual sampel") +
+  theme_minimal()
+```
+
+### Uji Homoskedastisitas
+
+```{r}
+#| label: bp-test
+
+lmtest::bptest(model_berganda)
+```
+
+Hasil awal Breusch-Pagan menghasilkan statistik BP sebesar 0,75246 dengan p-value 0,9447. Karena p-value lebih besar dari 0,05, tidak terdapat bukti yang cukup untuk menyatakan adanya heteroskedastisitas.
+
+```{r}
+#| label: residual-fitted
+#| fig-cap: "Plot residual terhadap nilai prediksi"
+
+diag_data <- data.frame(
+  fitted = fitted(model_berganda),
+  residual = residuals(model_berganda)
+)
+
+ggplot(diag_data, aes(x = fitted, y = residual)) +
+  geom_point(color = "#A65378", alpha = 0.8) +
+  geom_hline(yintercept = 0, linetype = "dashed",
+             color = "#526F91") +
+  geom_smooth(method = "loess", se = FALSE,
+              color = "#C49A45") +
+  labs(x = "Nilai prediksi",
+       y = "Residual") +
+  theme_minimal()
+```
+
+### Uji Autokorelasi
+
+```{r}
+#| label: dw-test
+
+lmtest::dwtest(model_berganda)
+```
+
+Hasil awal Durbin-Watson adalah 1,8115 dengan p-value 0,1867 untuk alternatif autokorelasi positif. Hasil tersebut tidak memberikan bukti yang cukup mengenai autokorelasi positif. Namun, karena unit pengamatan merupakan provinsi dan tidak memiliki urutan waktu alami, uji ini tidak menjadi pemeriksaan utama dalam konteks data *cross-section*.
+
+### Pemeriksaan Observasi Berpengaruh
+
+```{r}
+#| label: cooks-distance
+#| fig-cap: "Cook's Distance untuk mengidentifikasi observasi berpengaruh"
+
+cook <- cooks.distance(model_berganda)
+cook_data <- data.frame(
+  provinsi = df$provinsi,
+  cooks_distance = cook
+)
+
+ggplot(cook_data,
+       aes(x = reorder(provinsi, cooks_distance),
+           y = cooks_distance)) +
+  geom_col(fill = "#C77D9B") +
+  coord_flip() +
+  geom_hline(yintercept = 4 / nrow(df),
+             linetype = "dashed", color = "#526F91") +
+  labs(x = "Provinsi", y = "Cook's Distance") +
+  theme_minimal(base_size = 9)
+```
+
+## 4.6 Implementasi Komputasi Regresi dan Optimasi Numerik
+
+Selain menggunakan fungsi `lm()`, koefisien regresi dihitung melalui persamaan kuadrat terkecil dengan penyelesaian sistem persamaan linear. Perhitungan ini memperlihatkan proses komputasi di balik estimasi regresi.
+
+```{r}
+#| label: komputasi-regresi
+
+X <- model.matrix(model_berganda)
+Y <- df$persentase_penduduk_miskin
+
+# Penyelesaian least squares menggunakan QR decomposition.
+beta_qr <- qr.solve(X, Y)
+
+hasil_komputasi <- data.frame(
+  Koefisien = names(coef(model_berganda)),
+  lm = as.numeric(coef(model_berganda)),
+  Komputasi_QR = as.numeric(beta_qr)
+)
+
+kable(hasil_komputasi, digits = 8,
+      caption = "Perbandingan koefisien lm dan komputasi QR")
+```
+
+Optimasi numerik juga dapat digunakan untuk memperoleh koefisien dengan meminimumkan jumlah kuadrat residual. Agar perhitungan lebih stabil, prediktor distandardisasi terlebih dahulu pada proses optimasi.
+
+```{r}
+#| label: optimasi-numerik
+
+prediktor <- c(
+  "tpt", "ipm", "laju_pertumbuhan_ekonomi",
+  "pengeluaran_per_kapita_disesuaikan"
+)
+
+x_mean <- sapply(df[prediktor], mean)
+x_sd <- sapply(df[prediktor], sd)
+
+Z <- scale(as.matrix(df[prediktor]))
+X_opt <- cbind(Intercept = 1, Z)
+
+fungsi_sse <- function(beta, X, y) {
+  sum((y - X %*% beta)^2)
+}
+
+hasil_optim <- optim(
+  par = rep(0, ncol(X_opt)),
+  fn = fungsi_sse,
+  X = X_opt,
+  y = Y,
+  method = "BFGS",
+  control = list(maxit = 10000, reltol = 1e-10)
+)
+
+beta_z <- hasil_optim$par
+
+# Mengembalikan koefisien dari skala standar ke skala asli.
+beta_asli <- beta_z[-1] / x_sd
+intersep_asli <- beta_z[1] - sum(beta_z[-1] * x_mean / x_sd)
+
+koef_optim <- c(intersep_asli, beta_asli)
+names(koef_optim) <- c("(Intercept)", prediktor)
+
+data.frame(
+  Koefisien = names(coef(model_berganda)),
+  lm = as.numeric(coef(model_berganda)),
+  Optimasi = as.numeric(koef_optim)
+) |>
+  kable(digits = 6,
+        caption = "Perbandingan koefisien lm dan optimasi numerik")
+
+cat("Nilai SSE hasil optimasi:", hasil_optim$value)
+```
+
+## 4.7 K-Means Clustering
+
+K-Means digunakan untuk mengelompokkan 38 provinsi berdasarkan kemiripan karakteristik sosial ekonomi. Berbeda dengan regresi, clustering tidak menetapkan variabel terikat dan variabel bebas. Kelima indikator digunakan bersama-sama untuk membentuk profil setiap provinsi, yaitu persentase penduduk miskin, TPT, IPM, laju pertumbuhan ekonomi, dan pengeluaran per kapita disesuaikan.
+
+Sebelum pengelompokan, data distandardisasi menggunakan Z-score. Standardisasi penting karena variabel memiliki satuan dan rentang yang berbeda. Tanpa standardisasi, variabel dengan nilai numerik besar dapat mendominasi perhitungan jarak Euclidean.
+
+### 4.7.1 Persiapan dan Standardisasi Data
+
+```{r}
+#| label: clustering-persiapan
+
+# Memastikan seluruh variabel clustering berbentuk numerik
+data_cluster <- df |>
+  select(all_of(variabel)) |>
+  mutate(across(everything(), as.numeric))
+
+# K-Means tidak dapat memproses missing value.
+# Baris yang tidak lengkap diperiksa terlebih dahulu.
+jumlah_missing_cluster <- sum(is.na(data_cluster))
+cat("Jumlah missing value pada variabel clustering:",
+    jumlah_missing_cluster, "\n")
+
+if (jumlah_missing_cluster > 0) {
+  stop("Masih terdapat missing value. Periksa data sebelum menjalankan K-Means.")
+}
+
+# Standardisasi Z-score
+data_z <- scale(data_cluster)
+
+# Ringkasan hasil standardisasi
+ringkasan_z <- data.frame(
+  Variabel = colnames(data_z),
+  Rata_rata_Z = apply(data_z, 2, mean),
+  Simpangan_baku_Z = apply(data_z, 2, sd)
+)
+
+kable(ringkasan_z, digits = 4,
+      caption = "Pemeriksaan hasil standardisasi Z-score")
+```
+
+Setelah standardisasi, setiap variabel memiliki rata-rata mendekati nol dan simpangan baku mendekati satu. Dengan demikian, kelima indikator memiliki kontribusi skala yang sebanding dalam perhitungan jarak.
+
+### 4.7.2 Menentukan Jumlah Cluster dengan Elbow Method
+
+Elbow Method menghitung total variasi di dalam cluster (*within-cluster sum of squares* atau WSS) untuk beberapa alternatif jumlah cluster. Nilai WSS akan semakin kecil ketika jumlah cluster ditambah. Jumlah cluster dipertimbangkan pada titik ketika penurunan WSS mulai melandai.
+
+```{r}
+#| label: clustering-elbow
+#| fig-cap: "Penentuan jumlah cluster menggunakan Elbow Method"
+#| fig-width: 8
+#| fig-height: 5
+
+set.seed(2026)
+
+k_values <- 2:8
+
+wss_values <- sapply(k_values, function(k) {
+  kmeans(
+    data_z,
+    centers = k,
+    nstart = 100,
+    iter.max = 100
+  )$tot.withinss
+})
+
+elbow_data <- data.frame(
+  Jumlah_Cluster = k_values,
+  WSS = wss_values
+)
+
+ggplot(elbow_data,
+       aes(x = Jumlah_Cluster, y = WSS)) +
+  geom_line(color = "#75A9CF", linewidth = 1.1) +
+  geom_point(color = "#142D47", size = 3) +
+  scale_x_continuous(breaks = k_values) +
+  labs(
+    title = "Elbow Method",
+    x = "Jumlah cluster (k)",
+    y = "Total within-cluster sum of squares"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    plot.title = element_text(face = "bold", color = "#142D47"),
+    panel.grid.minor = element_blank()
+  )
+```
+
+**Interpretasi:** titik siku pada grafik menunjukkan pilihan jumlah cluster ketika penambahan cluster berikutnya tidak lagi menurunkan WSS secara besar. Penentuan titik siku dilakukan dengan membaca pola grafik, bukan semata-mata memilih WSS terkecil.
+
+### 4.7.3 Evaluasi Silhouette Method
+
+Silhouette mengukur seberapa dekat suatu observasi dengan anggota cluster-nya dibandingkan dengan cluster lain. Nilai silhouette berada pada rentang -1 sampai 1. Nilai yang lebih tinggi secara umum menunjukkan pemisahan cluster yang lebih baik.
+
+```{r}
+#| label: clustering-silhouette
+#| fig-cap: "Perbandingan rata-rata Silhouette untuk beberapa nilai k"
+#| fig-width: 8
+#| fig-height: 5
+
+silhouette_values <- sapply(k_values, function(k) {
+  set.seed(2026)
+
+  km_temp <- kmeans(
+    data_z,
+    centers = k,
+    nstart = 100,
+    iter.max = 100
+  )
+
+  sil_temp <- cluster::silhouette(
+    km_temp$cluster,
+    dist(data_z)
+  )
+
+  mean(sil_temp[, "sil_width"])
+})
+
+silhouette_data <- data.frame(
+  Jumlah_Cluster = k_values,
+  Rata_rata_Silhouette = silhouette_values
+)
+
+kable(
+  silhouette_data,
+  digits = 4,
+  caption = "Nilai rata-rata Silhouette pada setiap alternatif jumlah cluster"
+)
+
+ggplot(silhouette_data,
+       aes(x = Jumlah_Cluster, y = Rata_rata_Silhouette)) +
+  geom_line(color = "#75A9CF", linewidth = 1.1) +
+  geom_point(color = "#142D47", size = 3) +
+  scale_x_continuous(breaks = k_values) +
+  labs(
+    title = "Silhouette Method",
+    x = "Jumlah cluster (k)",
+    y = "Rata-rata silhouette"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    plot.title = element_text(face = "bold", color = "#142D47"),
+    panel.grid.minor = element_blank()
+  )
+```
+
+Nilai rata-rata silhouette tertinggi menjadi salah satu pertimbangan dalam menentukan jumlah cluster. Hasil tersebut tetap perlu dibandingkan dengan pola Elbow dan kemudahan interpretasi profil kelompok.
+
+```{r}
+#| label: clustering-pemilihan-k
+
+k_silhouette <- silhouette_data$Jumlah_Cluster[
+  which.max(silhouette_data$Rata_rata_Silhouette)
+]
+
+cat("Jumlah cluster dengan rata-rata silhouette tertinggi:",
+    k_silhouette, "\n")
+```
+
+Untuk project ini, kode menggunakan jumlah cluster dengan nilai rata-rata silhouette tertinggi sebagai pilihan awal yang objektif. Apabila pola Elbow menunjukkan titik siku yang berbeda, keputusan akhir perlu dijelaskan dengan mempertimbangkan kedua hasil tersebut.
+
+### 4.7.4 Pembentukan Model K-Means
+
+```{r}
+#| label: clustering-model
+
+# Menggunakan jumlah cluster dengan silhouette tertinggi
+k_optimal <- k_silhouette
+
+set.seed(2026)
+
+model_kmeans <- kmeans(
+  data_z,
+  centers = k_optimal,
+  nstart = 100,
+  iter.max = 100
+)
+
+# Menambahkan hasil cluster pada data awal
+df_cluster <- df |>
+  mutate(
+    Cluster = factor(model_kmeans$cluster)
+  )
+
+cat("Jumlah cluster terpilih:", k_optimal, "\n")
+cat("Jumlah iterasi:", model_kmeans$iter, "\n")
+cat("Total within-cluster SS:", round(model_kmeans$tot.withinss, 4), "\n")
+cat("Between-cluster SS:", round(model_kmeans$betweenss, 4), "\n")
+cat("Proporsi variasi antarcluster:",
+    round(model_kmeans$betweenss / model_kmeans$totss * 100, 2), "%")
+```
+
+Model K-Means membentuk cluster dengan meminimumkan jumlah kuadrat jarak observasi terhadap centroid cluster masing-masing. Argumen `nstart = 100` berarti algoritma dijalankan dari 100 inisialisasi centroid awal yang berbeda, kemudian solusi terbaik berdasarkan total WSS dipilih.
+
+### 4.7.5 Visualisasi Hasil Cluster
+
+Visualisasi dua dimensi dilakukan menggunakan Principal Component Analysis (PCA). PCA merangkum informasi dari lima variabel terstandarisasi menjadi komponen utama. Visualisasi PCA membantu melihat pola pemisahan cluster, tetapi tidak mengubah hasil pengelompokan K-Means yang dihitung dalam ruang lima dimensi.
+
+```{r}
+#| label: clustering-pca
+#| fig-cap: "Visualisasi hasil K-Means menggunakan dua komponen utama PCA"
+#| fig-width: 9
+#| fig-height: 6
+
+pca_cluster <- prcomp(
+  data_z,
+  center = FALSE,
+  scale. = FALSE
+)
+
+pca_scores <- as.data.frame(pca_cluster$x[, 1:2]) |>
+  mutate(
+    Provinsi = df$provinsi,
+    Cluster = df_cluster$Cluster
+  )
+
+var_pca <- (pca_cluster$sdev^2) / sum(pca_cluster$sdev^2) * 100
+
+ggplot(
+  pca_scores,
+  aes(x = PC1, y = PC2, color = Cluster)
+) +
+  geom_point(size = 3.2, alpha = 0.9) +
+  geom_text(
+    aes(label = Provinsi),
+    size = 2.7,
+    vjust = -0.8,
+    check_overlap = TRUE,
+    show.legend = FALSE
+  ) +
+  labs(
+    title = "Peta Cluster Provinsi",
+    subtitle = paste0(
+      "PC1 menjelaskan ", round(var_pca[1], 1),
+      "% dan PC2 menjelaskan ", round(var_pca[2], 1),
+      "% variasi terstandarisasi"
+    ),
+    x = paste0("Komponen utama 1 (", round(var_pca[1], 1), "%)"),
+    y = paste0("Komponen utama 2 (", round(var_pca[2], 1), "%)"),
+    color = "Cluster"
+  ) +
+  theme_minimal(base_size = 11) +
+  theme(
+    plot.title = element_text(face = "bold", color = "#142D47"),
+    legend.position = "bottom",
+    panel.grid.minor = element_blank()
+  )
+```
+
+### 4.7.6 Daftar Anggota Setiap Cluster
+
+Tabel berikut memperlihatkan provinsi yang masuk ke dalam setiap kelompok. Daftar anggota dapat digunakan untuk melihat sebaran geografis kelompok, sedangkan penjelasan karakteristik kelompok didasarkan pada profil rata-rata indikator.
+
+```{r}
+#| label: clustering-anggota
+#| tbl-cap: "Daftar provinsi berdasarkan hasil K-Means"
+
+anggota_cluster <- df_cluster |>
+  select(provinsi, Cluster) |>
+  arrange(Cluster, provinsi)
+
+kable(
+  anggota_cluster,
+  col.names = c("Provinsi", "Cluster"),
+  align = c("l", "c")
+)
+```
+
+```{r}
+#| label: clustering-jumlah-anggota
+#| tbl-cap: "Jumlah provinsi pada setiap cluster"
+
+jumlah_anggota <- df_cluster |>
+  count(Cluster, name = "Jumlah_Provinsi") |>
+  mutate(
+    Persentase = Jumlah_Provinsi / sum(Jumlah_Provinsi) * 100
+  )
+
+kable(jumlah_anggota, digits = 2)
+```
+
+### 4.7.7 Profil dan Karakteristik Cluster
+
+Profil cluster dihitung menggunakan rata-rata setiap variabel pada skala aslinya. Nilai ini memudahkan interpretasi karena tetap menggunakan satuan awal masing-masing indikator.
+
+```{r}
+#| label: clustering-profil
+#| tbl-cap: "Profil rata-rata indikator sosial ekonomi pada setiap cluster"
+
+profil_cluster <- df_cluster |>
+  group_by(Cluster) |>
+  summarise(
+    Jumlah_Provinsi = n(),
+    across(
+      all_of(variabel),
+      ~mean(.x, na.rm = TRUE)
+    ),
+    .groups = "drop"
+  )
+
+kable(
+  profil_cluster,
+  digits = 2,
+  col.names = c(
+    "Cluster", "Jumlah Provinsi",
+    "Kemiskinan (%)", "TPT (%)", "IPM",
+    "Pertumbuhan Ekonomi (%)", "Pengeluaran per Kapita"
+  )
+)
+```
+
+Untuk mengetahui indikator yang relatif lebih tinggi atau lebih rendah pada setiap cluster, rata-rata Z-score juga dihitung. Nilai Z-score positif menunjukkan rata-rata cluster berada di atas rata-rata keseluruhan data, sedangkan nilai negatif menunjukkan rata-rata berada di bawah rata-rata keseluruhan data.
+
+```{r}
+#| label: clustering-profil-z
+#| tbl-cap: "Rata-rata Z-score indikator pada setiap cluster"
+
+profil_z <- as.data.frame(data_z) |>
+  mutate(Cluster = df_cluster$Cluster) |>
+  group_by(Cluster) |>
+  summarise(
+    across(all_of(variabel), mean),
+    .groups = "drop"
+  )
+
+kable(profil_z, digits = 3)
+```
+
+```{r}
+#| label: clustering-grafik-profil
+#| fig-cap: "Perbandingan rata-rata Z-score indikator pada setiap cluster"
+#| fig-width: 10
+#| fig-height: 6
+
+profil_z_long <- profil_z |>
+  pivot_longer(
+    cols = all_of(variabel),
+    names_to = "Indikator",
+    values_to = "Rata_rata_Z"
+  )
+
+ggplot(
+  profil_z_long,
+  aes(x = Indikator, y = Rata_rata_Z, fill = Cluster)
+) +
+  geom_col(position = position_dodge(width = 0.8), width = 0.7) +
+  geom_hline(yintercept = 0, color = "#526F91",
+             linetype = "dashed") +
+  labs(
+    title = "Profil Relatif Setiap Cluster",
+    x = NULL,
+    y = "Rata-rata Z-score",
+    fill = "Cluster"
+  ) +
+  theme_minimal(base_size = 10) +
+  theme(
+    axis.text.x = element_text(angle = 25, hjust = 1),
+    plot.title = element_text(face = "bold", color = "#142D47"),
+    legend.position = "bottom"
+  )
+```
+
+**Pedoman interpretasi profil cluster:**
+
+1. Rata-rata persentase penduduk miskin yang lebih tinggi menunjukkan tingkat kemiskinan relatif lebih tinggi pada kelompok tersebut.
+2. Rata-rata IPM dan pengeluaran per kapita yang lebih tinggi menunjukkan capaian pembangunan manusia dan daya beli relatif lebih tinggi.
+3. Rata-rata TPT yang lebih tinggi menunjukkan proporsi pengangguran terbuka relatif lebih tinggi.
+4. Rata-rata pertumbuhan ekonomi yang lebih tinggi menunjukkan pertumbuhan ekonomi yang relatif lebih tinggi pada kelompok tersebut.
+
+Penamaan cluster harus ditentukan setelah tabel profil dibaca. Satu cluster dapat memiliki kombinasi indikator yang beragam, sehingga tidak tepat memberi label hanya berdasarkan satu variabel. Hasil clustering juga tidak dapat langsung ditafsirkan sebagai hubungan sebab-akibat.
+
+### 4.7.8 Evaluasi Kualitas Pengelompokan
+
+```{r}
+#| label: clustering-evaluasi
+#| tbl-cap: "Ringkasan evaluasi model K-Means"
+
+sil_final <- cluster::silhouette(
+  model_kmeans$cluster,
+  dist(data_z)
+)
+
+evaluasi_cluster <- data.frame(
+  Ukuran = c(
+    "Jumlah cluster",
+    "Jumlah observasi",
+    "Rata-rata silhouette",
+    "Total within-cluster SS",
+    "Between-cluster SS",
+    "Proporsi variasi antarcluster (%)"
+  ),
+  Nilai = c(
+    k_optimal,
+    nrow(df_cluster),
+    mean(sil_final[, "sil_width"]),
+    model_kmeans$tot.withinss,
+    model_kmeans$betweenss,
+    model_kmeans$betweenss / model_kmeans$totss * 100
+  )
+)
+
+kable(evaluasi_cluster, digits = 4)
+```
+
+Rata-rata silhouette akhir digunakan sebagai ringkasan kualitas pemisahan cluster. Nilai yang semakin mendekati satu menunjukkan bahwa observasi cenderung lebih sesuai dengan cluster tempatnya berada. Nilai mendekati nol menunjukkan adanya observasi yang berada di sekitar batas dua cluster, sedangkan nilai negatif dapat mengindikasikan bahwa observasi mungkin lebih dekat dengan cluster lain.
+
+
+
+# 6. Kesimpulan
+
+Berdasarkan rancangan analisis, project ini menggunakan persentase penduduk miskin sebagai variabel terikat dan empat indikator sosial ekonomi sebagai variabel bebas, yaitu TPT, IPM, laju pertumbuhan ekonomi, dan pengeluaran per kapita disesuaikan.
+
+Hasil regresi awal kelompok menunjukkan bahwa model signifikan secara simultan dengan nilai F sebesar 16,67 dan p-value sebesar \(1{,}443\\times10^{-7}\). Nilai *Adjusted* \(R^2\) sebesar 0,6288 menunjukkan bahwa model menjelaskan sekitar 62,88% variasi persentase penduduk miskin pada data yang dianalisis. Secara parsial, IPM memiliki koefisien negatif dan signifikan, sedangkan TPT, laju pertumbuhan ekonomi, dan pengeluaran per kapita disesuaikan belum signifikan pada taraf 5%.
+
+Pemeriksaan awal menunjukkan bahwa residual tidak memberikan bukti penyimpangan dari normalitas dan tidak ditemukan bukti heteroskedastisitas berdasarkan uji yang dilakukan. Nilai VIF IPM sedikit lebih tinggi dari batas praktis 5, sehingga hubungan antara IPM dan pengeluaran per kapita perlu diperhatikan dalam interpretasi model.
+
+Analisis K-Means mengelompokkan provinsi berdasarkan kemiripan lima indikator sosial ekonomi yang telah distandardisasi. Penentuan jumlah cluster mempertimbangkan Elbow Method dan Silhouette Method. Hasil pengelompokan disajikan melalui daftar anggota cluster, visualisasi PCA, profil rata-rata indikator pada skala asli dan Z-score, serta evaluasi silhouette. Karakteristik setiap kelompok ditafsirkan berdasarkan profil numerik yang dihasilkan ketika dokumen dijalankan.
+
+Dari sisi pembelajaran, project mengimplementasikan pengolahan data, visualisasi, pembangkitan bilangan acak, pengembangan fungsi, optimasi numerik, dan komputasi regresi menggunakan R.
+
+# 7. Saran
+
+1. Penelitian selanjutnya dapat menambahkan variabel sosial ekonomi lain yang relevan, misalnya tingkat pendidikan, kondisi ketenagakerjaan, atau akses layanan dasar, sepanjang data tersedia dan definisinya konsisten.
+2. Periode pengukuran seluruh variabel perlu diselaraskan agar perbandingan antarindikator lebih tepat.
+3. Hubungan IPM dan pengeluaran per kapita perlu dikaji lebih lanjut karena keduanya memiliki keterkaitan konseptual dan menunjukkan nilai VIF yang relatif tinggi.
+4. Hasil clustering sebaiknya dibandingkan dengan metode pengelompokan lain atau diuji kestabilannya sebelum digunakan sebagai dasar rekomendasi kebijakan.
+5. Analisis lanjutan dapat menggunakan data beberapa tahun agar perubahan kondisi kemiskinan antarwaktu dapat dipelajari.
+
+# Daftar Pustaka
+
+
+
